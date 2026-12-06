@@ -9,6 +9,7 @@ import * as client from "../client";
 
 export default function Signup() {
   const [username, setUsername] = useState("");
+  const [role, setRole] = useState("STUDENT");
   const [password, setPassword] = useState("");
   const [verifyPassword, setVerifyPassword] =
     useState("");
@@ -31,7 +32,7 @@ export default function Signup() {
         firstName: "",
         lastName: "",
         email: "",
-        role: "STUDENT",
+        role,
         loginId: "",
         section: "",
         lastActivity: "",
@@ -84,6 +85,12 @@ export default function Signup() {
         type="password"
         className="wd-password-verify mb-4 w-full rounded border border-gray-300 px-4 py-3"
       />
+
+      <select value={role} onChange={(e) => setRole(e.target.value)}
+        className="mb-4 w-full rounded border border-gray-300 px-4 py-3">
+        <option value="STUDENT">Student</option>
+        <option value="FACULTY">Faculty</option>
+      </select>
 
       <button
         type="button"

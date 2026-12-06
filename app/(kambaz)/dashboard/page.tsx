@@ -71,7 +71,7 @@ export default function Dashboard() {
   };
 
   const visibleCourses =
-    showAllCourses || !currentUser
+    (showAllCourses && !isFaculty) || !currentUser
       ? courses
       : courses.filter((c) =>
           enrolledIds.includes(c._id)
@@ -86,7 +86,7 @@ export default function Dashboard() {
         >
           Dashboard
         </h1>
-        <button
+        {currentUser?.role === "STUDENT" && <button
           type="button"
           id="wd-enrollments-toggle"
           className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
@@ -94,8 +94,8 @@ export default function Dashboard() {
             setShowAllCourses(!showAllCourses)
           }
         >
-          Enrollments
-        </button>
+          {showAllCourses ? "My Courses" : "Enrollments"}
+        </button>}
       </div>
 
       <hr className="border-gray-300" />

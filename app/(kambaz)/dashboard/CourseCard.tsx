@@ -43,7 +43,7 @@ export default function CourseCard({
         href={`/courses/${course._id}/home`}
         className="wd-dashboard-course-link block text-neutral-900 no-underline"
         onClick={(event) => {
-          if (!currentUser) {
+          if (!currentUser || !enrolled) {
             event.preventDefault();
           }
         }}
@@ -100,7 +100,7 @@ export default function CourseCard({
             </>
           )}
 
-          {currentUser && (
+          {currentUser?.role === "STUDENT" && (
             <button
               type="button"
               className={`ms-2 inline-flex items-center justify-center rounded px-3 py-1.5 text-sm font-medium text-white ${
