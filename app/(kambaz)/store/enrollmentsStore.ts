@@ -1,11 +1,13 @@
-
 "use client";
 
 import { create } from "zustand";
-import enrollmentsJson from "../database/enrollments.json";
 import * as client from "../courses/client";
 
-export type Enrollment = (typeof enrollmentsJson)[number];
+export type Enrollment = {
+  _id: string;
+  user: string;
+  course: string;
+};
 
 type EnrollmentsStore = {
   enrollments: Enrollment[];
@@ -22,7 +24,7 @@ type EnrollmentsStore = {
 
 export const useEnrollmentsStore =
   create<EnrollmentsStore>((set) => ({
-    enrollments: enrollmentsJson,
+    enrollments: [],
 
     loadEnrollments: async () => {
       const enrollments = await client.findAllEnrollments();
@@ -30,29 +32,14 @@ export const useEnrollmentsStore =
     },
 
     enroll: async (userId, courseId) => {
-      const enrollment = await client.enroll(
-        userId,
-        courseId
-      );
-      set((state) => ({
-        enrollments: state.enrollments.some(
-          (e) => e._id === enrollment._id
-        )
-          ? state.enrollments
-          : [...state.enrollments, enrollment],
-      }));
+      await client.enroll(userId, courseId);
+      const enrollments = await client.findAllEnrollments();
+      set({ enrollments });
     },
 
     unenroll: async (userId, courseId) => {
       await client.unenroll(userId, courseId);
-      set((state) => ({
-        enrollments: state.enrollments.filter(
-          (e) =>
-            !(
-              e.user === userId &&
-              e.course === courseId
-            )
-        ),
-      }));
+      const enrollments = await client.findAllEnrollments();
+      set({ enrollments });
     },
   }));

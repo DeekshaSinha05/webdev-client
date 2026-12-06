@@ -1,8 +1,6 @@
-
 "use client";
 
 import { create } from "zustand";
-import modulesJson from "../database/modules.json";
 import * as client from "../courses/client";
 
 export type Lesson = {
@@ -34,7 +32,7 @@ type ModulesStore = {
 };
 
 export const useModulesStore = create<ModulesStore>((set) => ({
-  modules: modulesJson as CourseModule[],
+  modules: [],
 
   loadModules: async (courseId) => {
     const loaded = await client.findModulesForCourse(courseId);

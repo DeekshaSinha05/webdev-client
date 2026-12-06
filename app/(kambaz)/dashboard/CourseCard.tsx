@@ -1,28 +1,41 @@
-
 import Link from "next/link";
 import Image from "next/image";
-import { useCoursesStore, type Course } from "../store/coursesStore";
+import type { Course } from "../store/coursesStore";
 import { useAccountContext } from "../account/AccountContext";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import * as client from "../courses/client";
 
 export default function CourseCard({
   course,
+  enrolledIds,
+  onChange,
   onEdit,
+  onDelete,
 }: {
   course: Course;
+  enrolledIds: string[];
+  onChange: () => Promise<void>;
   onEdit: () => void;
+  onDelete: () => Promise<void>;
 }) {
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
 
   const enrolled = currentUser
-    ? enrollments.some(
-        (e) => e.user === currentUser._id && e.course === course._id
-      )
+    ? enrolledIds.includes(course._id)
     : false;
+
+  const isFaculty =
+    currentUser?.role === "FACULTY" ||
+    currentUser?.role === "ADMIN";
+
+  const onEnroll = async () => {
+    await client.enroll("current", course._id);
+    await onChange();
+  };
+
+  const onUnenroll = async () => {
+    await client.unenroll("current", course._id);
+    await onChange();
+  };
 
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
@@ -59,29 +72,33 @@ export default function CourseCard({
             Go
           </button>
 
-          <button
-            type="button"
-            id="wd-edit-course-click"
-            className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-            onClick={(event) => {
-              event.preventDefault();
-              onEdit();
-            }}
-          >
-            Edit
-          </button>
+          {isFaculty && (
+            <>
+              <button
+                type="button"
+                id="wd-edit-course-click"
+                className="ms-2 inline-flex items-center justify-center rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onEdit();
+                }}
+              >
+                Edit
+              </button>
 
-          <button
-            type="button"
-            id="wd-delete-course-click"
-            className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
-            onClick={(event) => {
-              event.preventDefault();
-              deleteCourse(course._id);
-            }}
-          >
-            Delete
-          </button>
+              <button
+                type="button"
+                id="wd-delete-course-click"
+                className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onDelete();
+                }}
+              >
+                Delete
+              </button>
+            </>
+          )}
 
           {currentUser && (
             <button
@@ -94,9 +111,9 @@ export default function CourseCard({
                 event.stopPropagation();
 
                 if (enrolled) {
-                  unenroll(currentUser._id, course._id);
+                  onUnenroll();
                 } else {
-                  enroll(currentUser._id, course._id);
+                  onEnroll();
                 }
               }}
             >

@@ -1,9 +1,8 @@
-
 "use client";
 
 import { create } from "zustand";
-import assignmentsJson from "../database/assignments.json";
 import * as client from "../courses/client";
+import type assignmentsJson from "../database/assignments.json";
 
 export type Assignment = (typeof assignmentsJson)[number] & {
   until?: string;
@@ -19,7 +18,7 @@ type AssignmentsStore = {
 
 export const useAssignmentsStore = create<AssignmentsStore>(
   (set) => ({
-    assignments: assignmentsJson as Assignment[],
+    assignments: [],
 
     loadAssignments: async (courseId) => {
       const loaded = await client.findAssignmentsForCourse(

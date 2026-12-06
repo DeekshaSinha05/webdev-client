@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -12,6 +11,9 @@ export default function AccountNavigation() {
   const links = currentUser
     ? [
         { id: "wd-account-profile-link", label: "Profile", href: "/account/profile" },
+        ...(currentUser.role === "ADMIN"
+          ? [{ id: "wd-account-users-link", label: "Users", href: "/account/users" }]
+          : []),
       ]
     : [
         { id: "wd-account-signin-link", label: "Signin", href: "/account/signin" },

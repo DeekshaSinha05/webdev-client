@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
 import CourseCard from "./CourseCard";
 import { useAccountContext } from "../account/AccountContext";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
+import * as client from "../courses/client";
 import {
   emptyCourse,
   useCoursesStore,
@@ -16,47 +15,66 @@ export default function Dashboard() {
   const loadCourses = useCoursesStore(
     (state) => state.loadCourses
   );
-  const loadEnrollments = useEnrollmentsStore(
-    (state) => state.loadEnrollments
-  );
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-
-    Promise.all([loadCourses(), loadEnrollments()])
-      .catch(console.error)
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [loadCourses, loadEnrollments]);
-
   const addCourse = useCoursesStore(
     (state) => state.addCourse
   );
   const updateCourse = useCoursesStore(
     (state) => state.updateCourse
   );
+  const deleteCourse = useCoursesStore(
+    (state) => state.deleteCourse
+  );
+
   const [course, setCourse] = useState<Course>(emptyCourse);
   const { currentUser } = useAccountContext();
-  const enrollments = useEnrollmentsStore(
-    (state) => state.enrollments
-  );
+  const [loading, setLoading] = useState(true);
+  const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
   const [showAllCourses, setShowAllCourses] = useState(false);
+
+  const isFaculty =
+    currentUser?.role === "FACULTY" ||
+    currentUser?.role === "ADMIN";
+
+  const reload = async () => {
+    await loadCourses();
+
+    if (currentUser) {
+      const mine = await client.findMyCourses();
+      setEnrolledIds(
+        mine.filter(Boolean).map((c: Course) => c._id)
+      );
+    } else {
+      setEnrolledIds([]);
+    }
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    reload()
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, [currentUser]);
+
+  const onAddCourse = async () => {
+    await addCourse(course);
+    await reload();
+  };
+
+  const onUpdateCourse = async () => {
+    await updateCourse(course);
+    await reload();
+  };
+
+  const onDeleteCourse = async (courseId: string) => {
+    await deleteCourse(courseId);
+    await reload();
+  };
 
   const visibleCourses =
     showAllCourses || !currentUser
       ? courses
       : courses.filter((c) =>
-          enrollments.some(
-            (enrollment) =>
-              enrollment.user === currentUser._id &&
-              enrollment.course === c._id
-          )
+          enrolledIds.includes(c._id)
         );
 
   return (
@@ -82,71 +100,75 @@ export default function Dashboard() {
 
       <hr className="border-gray-300" />
 
-      <h5 className="flex flex-wrap items-center gap-2">
-        New Course
-        <button
-          type="button"
-          className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
-          id="wd-add-new-course-click"
-          onClick={() => addCourse(course)}
-        >
-          Add
-        </button>
-        <button
-          type="button"
-          className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
-          id="wd-update-course-click"
-          onClick={() => updateCourse(course)}
-        >
-          Update
-        </button>
-      </h5>
+      {isFaculty && (
+        <>
+          <h5 className="flex flex-wrap items-center gap-2">
+            New Course
+            <button
+              type="button"
+              className="rounded bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
+              id="wd-add-new-course-click"
+              onClick={onAddCourse}
+            >
+              Add
+            </button>
+            <button
+              type="button"
+              className="rounded bg-yellow-400 px-3 py-1.5 text-sm font-medium"
+              id="wd-update-course-click"
+              onClick={onUpdateCourse}
+            >
+              Update
+            </button>
+          </h5>
 
-      <input
-        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.name}
-        onChange={(e) =>
-          setCourse({ ...course, name: e.target.value })
-        }
-        id="wd-course-name"
-      />
+          <input
+            className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.name}
+            onChange={(e) =>
+              setCourse({ ...course, name: e.target.value })
+            }
+            id="wd-course-name"
+          />
 
-      <textarea
-        className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        rows={3}
-        value={course.description}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            description: e.target.value,
-          })
-        }
-        id="wd-course-description"
-      />
+          <textarea
+            className="mb-3 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            rows={3}
+            value={course.description}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                description: e.target.value,
+              })
+            }
+            id="wd-course-description"
+          />
 
-      <input
-        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.number}
-        onChange={(e) =>
-          setCourse({ ...course, number: e.target.value })
-        }
-        id="wd-course-number"
-      />
+          <input
+            className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.number}
+            onChange={(e) =>
+              setCourse({ ...course, number: e.target.value })
+            }
+            id="wd-course-number"
+          />
 
-      <input
-        type="date"
-        className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
-        value={course.startDate}
-        onChange={(e) =>
-          setCourse({
-            ...course,
-            startDate: e.target.value,
-          })
-        }
-        id="wd-course-start-date"
-      />
+          <input
+            type="date"
+            className="mb-2 mt-2 block w-full max-w-xl rounded border border-neutral-300 px-3 py-1.5"
+            value={course.startDate?.slice(0, 10)}
+            onChange={(e) =>
+              setCourse({
+                ...course,
+                startDate: e.target.value,
+              })
+            }
+            id="wd-course-start-date"
+          />
 
-      <hr className="border-gray-300" />
+          <hr className="border-gray-300" />
+        </>
+      )}
 
       <h2
         id="wd-dashboard-published"
@@ -167,7 +189,10 @@ export default function Dashboard() {
             <CourseCard
               key={c._id}
               course={c}
+              enrolledIds={enrolledIds}
+              onChange={reload}
               onEdit={() => setCourse(c)}
+              onDelete={() => onDeleteCourse(c._id)}
             />
           ))}
       </div>
